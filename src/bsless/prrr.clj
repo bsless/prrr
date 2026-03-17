@@ -1,5 +1,23 @@
 (ns bsless.prrr
-  (:refer-clojure :exclude [str pr with-out-str pr-str binding]))
+  (:refer-clojure
+   :exclude
+   [binding
+    flush
+    newline
+    pr
+    pr-str
+    print
+    print-str
+    println-str
+    prn
+    prn-str
+    str
+    with-out-str])
+  (:import
+   (io.github.bsless.prrr StringWriter)))
+
+(comment
+  (StringWriter/printEscaped "abc" (java.io.Writer/nullWriter)))
 
 (set! *warn-on-reflection* true)
 
@@ -48,6 +66,103 @@
    (if (nil? x) "" (. x (toString))))
   (^String [x & ys]
    (sbrf (reduce sbrf (StringBuilder. (clojure.core/str x)) ys))))
+
+(defn print-dup*
+  {:inline
+   (fn [w & xs]
+     `(do ~@(map (fn [x] `(print-dup ~x ~w)) xs)))}
+  ([w x0]
+   (print-dup x0 w))
+  ([w x0 x1]
+   (print-dup x0 w)
+   (print-dup x1 w))
+  ([w x0 x1 x2]
+   (print-dup x0 w)
+   (print-dup x1 w)
+   (print-dup x2 w))
+  ([w x0 x1 x2 x3]
+   (print-dup x0 w)
+   (print-dup x1 w)
+   (print-dup x2 w)
+   (print-dup x3 w))
+  ([w x0 x1 x2 x3 x4]
+   (print-dup x0 w)
+   (print-dup x1 w)
+   (print-dup x2 w)
+   (print-dup x3 w)
+   (print-dup x4 w))
+  ([w x0 x1 x2 x3 x4 & xs]
+   (print-dup x0 w)
+   (print-dup x1 w)
+   (print-dup x2 w)
+   (print-dup x3 w)
+   (print-dup x4 w)
+   (doseq [x xs]
+     (print-dup x w))))
+
+(defn print-method*
+  {:inline
+   (fn [w & xs]
+     `(do ~@(map (fn [x] `(print-method ~x ~w)) xs)))}
+  ([w x0]
+   (print-method x0 w))
+  ([w x0 x1]
+   (print-method x0 w)
+   (print-method x1 w))
+  ([w x0 x1 x2]
+   (print-method x0 w)
+   (print-method x1 w)
+   (print-method x2 w))
+  ([w x0 x1 x2 x3]
+   (print-method x0 w)
+   (print-method x1 w)
+   (print-method x2 w)
+   (print-method x3 w))
+  ([w x0 x1 x2 x3 x4]
+   (print-method x0 w)
+   (print-method x1 w)
+   (print-method x2 w)
+   (print-method x3 w)
+   (print-method x4 w))
+  ([w x0 x1 x2 x3 x4 & xs]
+   (print-method x0 w)
+   (print-method x1 w)
+   (print-method x2 w)
+   (print-method x3 w)
+   (print-method x4 w)
+   (doseq [x xs]
+     (print-method x w))))
+
+(defn pr-on*
+  {:inline
+   (fn [w print-dup? & xs]
+     `(if ~print-dup?
+        (print-dup* ~w ~@xs)
+        (print-method* ~w ~@xs)))}
+  ([w print-dup? x0]
+   (if print-dup?
+     (print-dup* w x0)
+     (print-method* w x0)))
+  ([w print-dup? x0 x1]
+   (if print-dup?
+     (print-dup* w x0 x1)
+     (print-method* w x0 x1)))
+  ([w print-dup? x0 x1 x2]
+   (if print-dup?
+     (print-dup* w x0 x1 x2)
+     (print-method* w x0 x1 x2)))
+  ([w print-dup? x0 x1 x2 x3]
+   (if print-dup?
+     (print-dup* w x0 x1 x2 x3)
+     (print-method* w x0 x1 x2 x3)))
+  ([w print-dup? x0 x1 x2 x3 x4]
+   (if print-dup?
+     (print-dup* w x0 x1 x2 x3 x4)
+     (print-method* w x0 x1 x2 x3 x4)))
+  ([w print-dup? x0 x1 x2 x3 x4 & xs]
+   (if print-dup?
+     (apply print-dup* w x0 x1 x2 x3 x4 xs)
+     (apply print-method* w x0 x1 x2 x3 x4 xs))))
 
 (defn pr-on
   ([x w print-dup?]
@@ -106,7 +221,7 @@
    (pr-to* *out* x more)))
 
 (def ^:private ^String system-newline
-     (System/getProperty "line.separator"))
+  (System/getProperty "line.separator"))
 
 (defn newline
   "Writes a platform-specific newline to *out*"
@@ -230,7 +345,32 @@
   (with-out-str
     (apply pr xs)))
 
-print-str
+(defn prn-str
+  "prn to a string, returning it"
+  {:tag String
+   :added "1.0"
+   :static true}
+  [& xs]
+  (with-out-str
+    (apply prn xs)))
+
+(defn print-str
+  "print to a string, returning it"
+  {:tag String
+   :added "1.0"
+   :static true}
+  [& xs]
+  (with-out-str
+    (apply print xs)))
+
+(defn println-str
+  "println to a string, returning it"
+  {:tag String
+   :added "1.0"
+   :static true}
+  [& xs]
+  (with-out-str
+    (apply println xs)))
 
 (comment
   (dotimes [_ 10]
@@ -252,6 +392,67 @@ print-str
     (time
      (dotimes [_ 1e7]
        (pr-str "1" "2" "3" "4" "5")))))
+
+
+(def ^{:tag String
+       :doc "Returns escape string for char or nil if none"
+       :added "1.0"}
+  char-escape-string0
+  {\newline "\\n"
+   \tab  "\\t"
+   \return "\\r"
+   \" "\\\""
+   \\  "\\\\"
+   \formfeed "\\f"
+   \backspace "\\b"})
+
+(defn write-escaped-string0
+  [^String s ^java.io.Writer w]
+  (.append w \")
+  (dotimes [n (count s)]
+    (let [c (.charAt s n)
+          e (char-escape-string0 c)]
+      (if e (.write w e) (.append w c))))
+  (.append w \"))
+
+
+(defn write-escaped-string1
+  [^String s ^java.io.Writer w]
+  (.append w \")
+  (dotimes [n (.length s)]
+    (let [c (.charAt s n)]
+      (case c
+        \newline (.write w "\\n")
+        \tab  (.write w "\\t")
+        \return (.write w "\\r")
+        \" (.write w "\\\"")
+        \\  (.write w "\\\\")
+        \formfeed (.write w "\\f")
+        \backspace (.write w "\\b")
+        (.append w c))))
+  (.append w \"))
+
+
+(comment
+  (do
+    (println "------------------")
+    (dotimes [_ 10]
+      (time
+       (dotimes [_ 1e7]
+         (let [w (java.io.Writer/nullWriter)]
+           (write-escaped-string0 "abcdefghijklmnopqrstuvwxyz\n" w)))))
+    (println "------------------")
+    (dotimes [_ 10]
+      (time
+       (dotimes [_ 1e7]
+         (let [w (java.io.Writer/nullWriter)]
+           (write-escaped-string1 "abcdefghijklmnopqrstuvwxyz\n" w)))))
+    (println "------------------")
+    (dotimes [_ 10]
+      (time
+       (dotimes [_ 1e7]
+         (let [w (java.io.Writer/nullWriter)]
+           (StringWriter/writeEscaped "abcdefghijklmnopqrstuvwxyz\n" w)))))))
 
 (comment
   (require '[clj-async-profiler.core :as prof])
